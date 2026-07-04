@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Markdown Converter</title>
+    <style>
+        /* === MATERIAL 3 EXPRESSIVE DARK THEME === */
+        :root {
+            --md-sys-color-background: #1A1C19;
+            --md-sys-color-on-background: #E2E3DD;
+            --md-sys-color-surface: #2A2C29; 
+            --md-sys-color-on-surface: #E2E3DD;
+            --md-sys-color-on-surface-variant: #C2C9BD; 
+            --md-sys-color-primary: #9CD67D; 
+            --md-sys-color-on-primary: #0C3900;
+            --md-sys-color-primary-container: #265108;
+            --md-sys-color-error: #FFB4AB; 
+            --md-sys-color-error-container: #93000A;
+            --md-sys-color-outline: #8C9388;
+            
+            --radius-large: 28px;
+            --radius-medium: 16px;
+            --spacing: 12px;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: var(--md-sys-color-background);
+            color: var(--md-sys-color-on-background);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: var(--spacing);
+        }
+
+        /* Main Container */
+        .app-container {
+            background-color: var(--md-sys-color-surface);
+            border-radius: var(--radius-large);
+            padding: 24px;
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            border: 1px solid var(--md-sys-color-outline);
+        }
+
+        h1 { 
+            text-align: center; 
+            font-size: 24px; 
+            font-weight: 700; 
+            margin-top: 0;
+            margin-bottom: 24px; 
+            color: var(--md-sys-color-primary);
+        }
+
+        /* Toolbar Styles */
+        #toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .toolbar-btn, .toolbar-select {
+            background-color: var(--md-sys-color-background);
+            color: var(--md-sys-color-on-surface);
+            border: 1px solid var(--md-sys-color-outline);
+            padding: 8px 16px;
+            border-radius: 100px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+            outline: none;
+        }
+
+        .toolbar-btn:hover {
+            background-color: var(--md-sys-color-primary-container);
+            color: var(--md-sys-color-primary);
+            border-color: var(--md-sys-color-primary-container);
+        }
+
+        /* Action Buttons */
+        .actions-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .btn { 
+            border: none; 
+            border-radius: 100px; 
+            font-weight: 600; 
+            font-size: 15px; 
+            cursor: pointer; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            padding: 12px 24px;
+            flex: 1;
+            min-width: 120px;
+        }
+        
+        .btn-primary { 
+            background-color: var(--md-sys-color-primary-container); 
+            color: var(--md-sys-color-primary); 
+        }
+        
+        .btn-surface { 
+            background-color: var(--md-sys-color-background); 
+            color: var(--md-sys-color-on-surface); 
+            border: 1px solid var(--md-sys-color-outline);
+        }
+        
+        .btn-error { 
+            background-color: var(--md-sys-color-error-container); 
+            color: var(--md-sys-color-error); 
+        }
+
+        /* Editor Area */
+        #editor {
+            background-color: var(--md-sys-color-background);
+            border: 1px solid var(--md-sys-color-outline);
+            border-radius: var(--radius-medium);
+            padding: 16px;
+            min-height: 250px;
+            color: var(--md-sys-color-on-background);
+            transition: border-color 0.2s, box-shadow 0.2s;
+            overflow-y: auto;
+        }
+
+        #editor:focus {
+            outline: none;
+            border-color: var(--md-sys-color-primary);
+            box-shadow: 0 0 0 2px rgba(156, 214, 125, 0.2); /* Matches primary color */
+        }
+
+        /* Markdown Elements Styling inside Editor */
+        #editor mark {
+            background-color: var(--md-sys-color-primary-container);
+            color: var(--md-sys-color-primary);
+            padding: 0.1rem 0.3rem;
+            border-radius: 4px;
+        }
+        #editor h1 { font-size: 2em; font-weight: bold; margin-bottom: 0.5em; color: var(--md-sys-color-on-surface); }
+        #editor h2 { font-size: 1.5em; font-weight: bold; margin-bottom: 0.5em; color: var(--md-sys-color-on-surface); }
+        #editor h3, #editor h4, #editor h5, #editor h6 { font-weight: bold; margin-bottom: 0.5em; color: var(--md-sys-color-on-surface); }
+        #editor ul { list-style-type: disc; list-style-position: inside; padding-left: 1rem; margin-bottom: 1rem; }
+        #editor ol { list-style-type: decimal; list-style-position: inside; padding-left: 1rem; margin-bottom: 1rem; }
+        #editor blockquote { 
+            border-left: 4px solid var(--md-sys-color-primary); 
+            padding-left: 1rem; 
+            margin-bottom: 1rem; 
+            color: var(--md-sys-color-on-surface-variant); 
+            font-style: italic; 
+            background: rgba(156, 214, 125, 0.05);
+            padding-top: 0.5rem;
+            padding-bottom: 0.5rem;
+            border-radius: 0 4px 4px 0;
+        }
+        #editor table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin-bottom: 1rem; 
+        }
+        #editor th, #editor td { 
+            border: 1px solid var(--md-sys-color-outline); 
+            padding: 8px; 
+            text-align: left; 
+        }
+        #editor th { background-color: var(--md-sys-color-background); }
+        #editor code {
+            background-color: var(--md-sys-color-background);
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            font-family: monospace;
+            color: var(--md-sys-color-primary);
+            border: 1px solid var(--md-sys-color-outline);
+        }
+
+        /* Output Area */
+        #markdownOutput {
+            background-color: var(--md-sys-color-background);
+            border: 1px solid var(--md-sys-color-outline);
+            border-radius: var(--radius-medium);
+            padding: 16px;
+            margin-top: 16px;
+            color: var(--md-sys-color-on-surface-variant);
+            font-family: monospace;
+            font-size: 14px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+
+        /* Utilities */
+        .hidden { display: none !important; }
+
+        /* Spinner Animation */
+        .spinner-container {
+            display: flex;
+            justify-content: center;
+            margin-top: 16px;
+        }
+
+        .spinner {
+            border: 4px solid rgba(156, 214, 125, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: var(--md-sys-color-primary);
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    
+    <div class="app-container">
+        <h1>Markdown Notes</h1>
+        
+        <div id="toolbar">
+            <button class="toolbar-btn" style="font-weight: bold;" onmousedown="event.preventDefault(); document.execCommand('bold', false, null)">B</button>
+            <button class="toolbar-btn" style="font-style: italic;" onmousedown="event.preventDefault(); document.execCommand('italic', false, null)">I</button>
+            <button class="toolbar-btn" style="text-decoration: underline;" onmousedown="event.preventDefault(); document.execCommand('underline', false, null)">U</button>
+            <button class="toolbar-btn" style="text-decoration: line-through;" onmousedown="event.preventDefault(); document.execCommand('strikeThrough', false, null)">S</button>
+            
+            <button class="toolbar-btn" onmousedown="event.preventDefault(); document.execCommand('formatBlock', false, 'blockquote')">Quote</button>
+            <button class="toolbar-btn" style="border-color: var(--md-sys-color-primary);" onmousedown="event.preventDefault(); document.execCommand('formatBlock', false, 'p')">Normal Text</button>
+
+            <button class="toolbar-btn" onmousedown="event.preventDefault(); insertCode()">Code</button>
+            <button class="toolbar-btn" onmousedown="event.preventDefault(); insertHighlight()">Mark</button>
+            
+            <select id="headerSelect" class="toolbar-select" onchange="document.execCommand('formatBlock', false, this.value); this.selectedIndex=0;">
+                <option selected disabled>Header</option>
+                <option value="p">Paragraph</option>
+                <option value="h1">H1</option>
+                <option value="h2">H2</option>
+                <option value="h3">H3</option>
+            </select>
+            
+            <button class="toolbar-btn" onmousedown="event.preventDefault(); document.execCommand('insertUnorderedList', false, null)">Bullets</button>
+            <button class="toolbar-btn" onmousedown="event.preventDefault(); document.execCommand('insertOrderedList', false, null)">Numbers</button>
+            <button class="toolbar-btn" onmousedown="event.preventDefault(); insertCheckbox()">Task</button>
+            <button class="toolbar-btn" onmousedown="event.preventDefault(); insertTable()">Table</button>
+        </div>
+
+        <div id="editor" contenteditable="true"></div>
+        
+        <div class="actions-row">
+            <button class="btn btn-primary" onclick="convertToMarkdown()">Convert to Markdown</button>
+            <button id="copy-btn" class="btn btn-surface" onclick="copyToClipboard()">Copy</button>
+            <button class="btn btn-error" onclick="clearAll()">Clear</button>
+        </div>
+
+        <div id="spinner-wrapper" class="spinner-container hidden">
+            <div id="spinner" class="spinner"></div>
+        </div>
+        
+        <div id="markdownOutput" class="hidden"></div>
+    </div>
+
+    <!-- External Scripts for Markdown Conversion -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/turndown/7.0.0/turndown.min.js"></script>
+    <script src="https://unpkg.com/turndown-plugin-gfm/dist/turndown-plugin-gfm.js"></script>
+    
+    <script>
+        // Custom Insert Functions for elements execCommand doesn't handle perfectly
+        function insertCheckbox() {
+            const html = '<ul><li style="list-style-type: none;"><input type="checkbox" disabled> Task</li></ul><br>';
+            document.execCommand('insertHTML', false, html);
+        }
+
+        function insertTable() {
+            const html = '<br><table><thead><tr><th>Header 1</th><th>Header 2</th></tr></thead><tbody><tr><td>Data 1</td><td>Data 2</td></tr></tbody></table><br>';
+            document.execCommand('insertHTML', false, html);
+        }
+
+        function insertCode() {
+            const selection = document.getSelection();
+            if(selection.rangeCount > 0 && selection.toString().length > 0) {
+                document.execCommand('insertHTML', false, '<code>' + selection.toString() + '</code>');
+            } else {
+                document.execCommand('insertHTML', false, '<code>code</code>');
+            }
+        }
+
+        function insertHighlight() {
+            const selection = document.getSelection();
+            if(selection.rangeCount > 0 && selection.toString().length > 0) {
+                document.execCommand('insertHTML', false, '<mark>' + selection.toString() + '</mark>');
+            } else {
+                document.execCommand('insertHTML', false, '<mark>highlighted text</mark>');
+            }
+        }
+
+        function clearAll() {
+            if(confirm("Are you sure you want to clear the editor?")) {
+                document.getElementById('editor').innerHTML = '';
+                document.getElementById('markdownOutput').innerHTML = '';
+                document.getElementById('markdownOutput').classList.add('hidden');
+            }
+        }
+
+        function copyToClipboard() {
+            const markdownOutput = document.getElementById("markdownOutput");
+            if (!markdownOutput.innerText) {
+                alert("Nothing to copy! Convert your text first.");
+                return;
+            }
+            
+            const tempTextArea = document.createElement("textarea");
+            tempTextArea.value = markdownOutput.innerText;
+            document.body.appendChild(tempTextArea);
+            
+            tempTextArea.select();
+            document.execCommand("copy");
+            
+            document.body.removeChild(tempTextArea);
+
+            const copyBtn = document.getElementById("copy-btn");
+            if (copyBtn) {
+                const originalText = copyBtn.innerText;
+                copyBtn.innerText = "Copied!";
+                setTimeout(() => { copyBtn.innerText = originalText; }, 2000);
+            }
+        }
+
+        function convertToMarkdown() {
+            const editorContent = document.getElementById("editor").innerHTML;
+            
+            const turndownService = new TurndownService({
+                headingStyle: 'atx',
+                codeBlockStyle: 'fenced',
+                bulletListMarker: '-'
+            });
+            
+            const gfm = turndownPluginGfm.gfm;
+            turndownService.use(gfm);
+
+            turndownService.addRule('highlight', {
+                filter: ['mark'],
+                replacement: function (content) {
+                    return '==' + content + '=='
+                }
+            });
+
+            const markdown = turndownService.turndown(editorContent);
+
+            const outputDiv = document.getElementById("markdownOutput");
+            outputDiv.innerHTML = markdown;
+            outputDiv.classList.remove("hidden");
+        }
+    </script>
+</body>
+</html>
